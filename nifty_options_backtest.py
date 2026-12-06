@@ -16,7 +16,9 @@ import requests
 from dotenv import load_dotenv
 
 API = "https://api.dhan.co/v2/charts/rollingoption"
-FIELDS = ["open", "high", "low", "close", "volume", "oi", "iv", "spot", "strike"]
+# Request only the fields this backtest consumes; keeping the API payload small
+# also avoids rejecting optional fields that are not needed for the baseline.
+FIELDS = ["open", "high", "low", "close", "spot"]
 
 
 def _series_to_frame(series: dict[str, Any], option: str) -> pd.DataFrame:
@@ -39,10 +41,10 @@ def fetch_rolling(session: requests.Session, token: str, start: str, end: str,
                   option: str, interval: int, expiry_flag: str,
                   expiry_code: int, strike: str) -> pd.DataFrame:
     payload = {
-        "securityId": "13", "exchangeSegment": "NSE_FNO", "instrument": "OPTIDX",
+        "securityId": 13, "exchangeSegment": "NSE_FNO", "instrument": "OPTIDX",
         "expiryFlag": expiry_flag, "expiryCode": expiry_code, "strike": strike,
         "drvOptionType": option, "requiredData": FIELDS,
-        "fromDate": start, "toDate": end, "interval": str(interval),
+        "fromDate": start, "toDate": end, "interval": interval,
     }
     response = session.post(API, json=payload, headers={"access-token": token,
         "Content-Type": "application/json", "Accept": "application/json"}, timeout=45)
@@ -57,7 +59,8 @@ def fetch_rolling(session: requests.Session, token: str, start: str, end: str,
         prefix = f"Dhan API returned HTTP {response.status_code}"
         if code:
             prefix += f" ({code})"
-        raise RuntimeError(f"{prefix}: {detail}")
+        request_summary = {k: v for k, v in payload.items()}
+        raise RuntimeError(f"{prefix}: {detail}. Request parameters: {request_summary}")
     if body.get("status") == "failure":
         raise RuntimeError(body.get("remarks") or body)
     data = body.get("data", {})
