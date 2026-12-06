@@ -16,9 +16,9 @@ import requests
 from dotenv import load_dotenv
 
 API = "https://api.dhan.co/v2/charts/rollingoption"
-# Request only the fields this backtest consumes; keeping the API payload small
-# also avoids rejecting optional fields that are not needed for the baseline.
-FIELDS = ["open", "high", "low", "close", "spot"]
+# Use Dhan's documented example fields. The strategy consumes OHLC and spot;
+# volume and OI are retained to match the API's published request example.
+FIELDS = ["open", "high", "low", "close", "volume", "oi", "spot"]
 
 
 def _series_to_frame(series: dict[str, Any], option: str) -> pd.DataFrame:
@@ -44,7 +44,8 @@ def fetch_rolling(session: requests.Session, token: str, start: str, end: str,
         "securityId": 13, "exchangeSegment": "NSE_FNO", "instrument": "OPTIDX",
         "expiryFlag": expiry_flag, "expiryCode": expiry_code, "strike": strike,
         "drvOptionType": option, "requiredData": FIELDS,
-        "fromDate": start, "toDate": end, "interval": interval,
+        # The endpoint schema declares interval as one of the string enums.
+        "fromDate": start, "toDate": end, "interval": str(interval),
     }
     response = session.post(API, json=payload, headers={"access-token": token,
         "Content-Type": "application/json", "Accept": "application/json"}, timeout=45)
