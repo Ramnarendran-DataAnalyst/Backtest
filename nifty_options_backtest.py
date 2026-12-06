@@ -41,7 +41,9 @@ def fetch_rolling(session: requests.Session, token: str, start: str, end: str,
                   option: str, interval: int, expiry_flag: str,
                   expiry_code: int, strike: str) -> pd.DataFrame:
     payload = {
-        "securityId": 13, "exchangeSegment": "NSE_FNO", "instrument": "OPTIDX",
+        # Dhan's official Python SDK README uses INDEX for this endpoint's
+        # NIFTY underlying (securityId 13); some API references label it OPTIDX.
+        "securityId": 13, "exchangeSegment": "NSE_FNO", "instrument": "INDEX",
         "expiryFlag": expiry_flag, "expiryCode": expiry_code, "strike": strike,
         "drvOptionType": option, "requiredData": FIELDS,
         # The endpoint schema declares interval as one of the string enums.
